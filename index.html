@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arcadia Pixel — Portal de Juegos</title>
+  <meta name="description" content="Portal web con minijuegos: Tres en raya, Memoria y Flappy Cuadrado. Diviértete, compite y comparte." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121735;
+      --panel-2: #0e1530;
+      --text: #e6ecff;
+      --muted: #9fb3ff;
+      --accent: #7c4dff;
+      --accent-2: #00d2ff;
+      --win: #00d27a;
+      --lose: #ff5577;
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    [data-theme="claro"] {
+      --bg: #f6f8ff;
+      --panel: #ffffff;
+      --panel-2: #eef2ff;
+      --text: #0b1020;
+      --muted: #475569;
+      --accent: #7c4dff;
+      --accent-2: #00bcd4;
+      --shadow: 0 10px 24px rgba(2,6,23,.08);
+    }
+
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 10% -10%, #1a2150 0%, transparent 60%),
+                  radial-gradient(1200px 800px at 90% -20%, #0a3a68 0%, transparent 60%),
+                  var(--bg);
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: saturate(160%) blur(8px);
+      background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.0));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .row { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent));
+      box-shadow: 0 0 0 2px rgba(255,255,255,.08), inset 0 0 20px rgba(255,255,255,.15);
+    }
+    h1 { font-size: 20px; margin: 0; letter-spacing: 0.5px; }
+
+    .controls { display: flex; gap: 8px; }
+    button, .btn {
+      appearance: none; border: 0; cursor: pointer;
+      padding: 10px 14px; border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.06));
+      color: var(--text); font-weight: 600; letter-spacing: .3px;
+      box-shadow: var(--shadow); transition: transform .08s ease, filter .2s ease, background .2s ease;
+    }
+    button:hover { filter: brightness(1.1) }
+    button:active { transform: translateY(1px) scale(.99) }
+    .primary { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%); color: white }
+
+    /* Hero */
+    .hero {
+      margin: 28px auto; max-width: 1100px; border-radius: var(--radius);
+      padding: 28px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+      position: relative; overflow: hidden;
+    }
+    .hero::after {
+      content: ""; position: absolute; inset: -40px -60px auto auto;
+      width: 360px; height: 360px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), rgba(255,255,255,0));
+      filter: blur(14px); opacity: .6; animation: float 9s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(-6px) }
+      50% { transform: translateY(6px) }
+    }
+
+    .hero h2 { margin: 0 0 8px; font-size: 34px }
+    .hero p { margin: 0 0 18px; color: var(--muted) }
+
+    /* Tabs (Juegos / Marcadores / Ayuda) */
+    .tabs {
+      display: grid; gap: 12px; max-width: 1100px; margin: 0 auto 36px;
+    }
+    .tablist {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .tablist [role="tab"] {
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      padding: 12px 14px; border-radius: 14px; font-weight: 700; border: 1px solid rgba(255,255,255,.06);
+    }
+    .tablist [aria-selected="true"] {
+      background: linear-gradient(135deg, rgba(124,77,255,.25), rgba(0,210,255,.25));
+      box-shadow: 0 0 0 2px rgba(124,77,255,.35) inset, 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.06); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 18px;
+    }
+
+    /* Grid de juegos */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;
+    }
+    .card {
+      position: relative; overflow: hidden; border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.08); padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform .15s ease, box-shadow .2s ease; min-height: 180px;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,.35) }
+    .badge { font-size: 12px; opacity: .8 }
+
+    .card .art {
+      height: 84px; border-radius: 12px; background:
+        radial-gradient(120px 40px at 20% 30%, rgba(124,77,255,.6), transparent 60%),
+        radial-gradient(160px 60px at 80% 20%, rgba(0,210,255,.5), transparent 60%),
+        radial-gradient(160px 60px at 40% 80%, rgba(0,255,160,.5), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.06);
+    }
+
+    .card h3 { margin: 8px 0 4px; font-size: 18px }
+    .card p { margin: 0; color: var(--muted); font-size: 14px }
+
+    /* Modal */
+    .modal {
+      position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,8,20,.6);
+      padding: 20px; z-index: 50;
+    }
+    .modal[open] { display: grid }
+    .modal > .box { width: min(100%, 900px); height: min(80vh, 640px); background: var(--panel); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+    .modal header { position: static; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04)); border-bottom: 1px solid rgba(255,255,255,.08) }
+    .modal .content { padding: 12px; display: grid; place-items: center; background: var(--panel-2); }
+
+    /* Juegos específicos */
+    /* Tres en Raya */
+    .ttt {
+      display: grid; grid-template-columns: repeat(3, 120px); gap: 8px;
+    }
+    .ttt button {
+      width: 120px; height: 120px; border-radius: 14px; font-size: 40px; font-weight: 800;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    /* Memoria */
+    .memory {
+      display: grid; grid-template-columns: repeat(4, 90px); gap: 10px;
+    }
+    .tile { width: 90px; height: 90px; display: grid; place-items: center; border-radius: 12px; font-size: 28px; font-weight: 800; cursor: pointer; user-select: none;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .tile.matched { outline: 2px solid var(--win); filter: saturate(1.4) }
+
+    /* Flappy Cuadrado (Canvas) */
+    canvas { background: linear-gradient(180deg, #86c5ff, #d9f2ff); border-radius: 12px; border: 1px solid rgba(255,255,255,.2) }
+
+    /* Footer */
+    footer { max-width: 1100px; margin: 24px auto; color: var(--muted); text-align: center; padding-bottom: 28px; }
+
+    /* Responsive ajustes */
+    @media (max-width: 640px) {
+      .ttt { grid-template-columns: repeat(3, 90px) }
+      .ttt button { width: 90px; height: 90px }
+      .memory { grid-template-columns: repeat(4, 72px) }
+      .tile { width: 72px; height: 72px }
+    }
+  </style>
+</head>
+<body>
+  <header aria-label="Barra superior">
+    <div class="wrap">
+      <div class="row">
+        <a class="brand" href="#" aria-label="Inicio Arcadia Pixel">
+          <div class="logo" aria-hidden="true"></div>
+          <h1>Arcadia Pixel</h1>
+        </a>
+        <div class="controls">
+          <button id="toggleTheme" aria-pressed="false" title="Cambiar tema">🌗 Tema</button>
+          <button class="primary" id="openAbout" title="Ayuda y atajos">❔ Ayuda</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <h2 id="hero-title">Juega. Compite. Repite. 🕹️</h2>
+    <p>Minijuegos rápidos con estilo retro‑neón. Guarda tus récords en tu navegador y comparte tu puntuación.</p>
+    <div class="controls">
+      <button class="primary" onclick="openGame('ttt')">▶ Jugar Tres en Raya</button>
+      <button onclick="openGame('memory')">🧠 Jugar Memoria</button>
+      <button onclick="openGame('flappy')">🪽 Jugar Flappy</button>
+    </div>
+  </section>
+
+  <main class="tabs wrap" aria-label="Contenido principal">
+    <div class="tablist" role="tablist" aria-label="Secciones">
+      <button role="tab" aria-selected="true" aria-controls="panel-juegos" id="tab-juegos">🎮 Juegos</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-scores" id="tab-scores">🏆 Marcadores</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-ayuda" id="tab-ayuda">📖 Ayuda</button>
+    </div>
+
+    <section id="panel-juegos" class="panel" role="tabpanel" aria-labelledby="tab-juegos">
+      <div class="grid">
+        <article class="card">
+          <div class="art" aria-hidden="true"></div>
+          <span class="badge">Clásico</span>
+          <h3>Tres en Raya</h3>
+          <p>Gana alineando tres símbolos. ¡Ideal para partidas rápidas!</p>
+          <div class="controls"><button class="primary" onclick="openGame('ttt')">Jugar</button></div>
+        </article>
+        <article class="card">
+          <div class="art" aria-hidden="true"></div>
+          <span class="badge">Memoria</span>
+          <h3>Parejas</h3>
+          <p>Encuentra todas las parejas en el menor tiempo posible.</p>
+          <div class="controls"><button class="primary" onclick="openGame('memory')">Jugar</button></div>
+        </article>
+        <article class="card">
+          <div class="art" aria-hidden="true"></div>
+          <span class="badge">Arcade</span>
+          <h3>Flappy Cuadrado</h3>
+          <p>Evita los obstáculos. Salta con clic o barra espaciadora.</p>
+          <div class="controls"><button class="primary" onclick="openGame('flappy')">Jugar</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-scores" class="panel" role="tabpanel" aria-labelledby="tab-scores" hidden>
+      <h3>Récords locales</h3>
+      <ul id="scoreList"></ul>
+      <div class="controls"><button onclick="resetScores()">🧹 Borrar récords</button></div>
+    </section>
+
+    <section id="panel-ayuda" class="panel" role="tabpanel" aria-labelledby="tab-ayuda" hidden>
+      <h3>Consejos rápidos</h3>
+      <ul>
+        <li><strong>Teclado:</strong> Usa <kbd>Tab</kbd> y <kbd>Enter</kbd> para navegar y activar controles.</li>
+        <li><strong>Flappy:</strong> Salta con clic o <kbd>Espacio</kbd>.</li>
+        <li><strong>Accesibilidad:</strong> Interfaz con roles ARIA en pestañas y paneles.</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- Modal de juego -->
+  <dialog id="gameModal" class="modal" aria-labelledby="gameTitle" aria-modal="true">
+    <div class="box">
+      <header>
+        <div class="wrap row">
+          <h3 id="gameTitle" style="margin:0">Juego</h3>
+          <div class="controls">
+            <button id="restartGame">🔄 Reiniciar</button>
+            <button id="closeModal" class="primary">✖ Cerrar</button>
+          </div>
+        </div>
+      </header>
+      <div class="content" id="gameContent" tabindex="0"></div>
+    </div>
+  </dialog>
+
+  <footer>
+    Hecho con ❤️ y JavaScript. Tus datos se guardan en tu navegador (localStorage).
+  </footer>
+
+  <script>
+    // ====== Tema claro/oscuro (persistente)
+    const toggleBtn = document.getElementById('toggleTheme');
+    const theme = localStorage.getItem('theme') || 'oscuro';
+    document.documentElement.dataset.theme = theme === 'claro' ? 'claro' : 'oscuro';
+    toggleBtn.setAttribute('aria-pressed', theme === 'claro');
+    toggleBtn.addEventListener('click', () => {
+      const current = document.documentElement.dataset.theme;
+      const next = current === 'claro' ? 'oscuro' : 'claro';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('theme', next);
+      toggleBtn.setAttribute('aria-pressed', next === 'claro');
+    });
+
+    // ====== Tabs accesibles (WAI-ARIA)
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab)));
+    tabs.forEach(tab => tab.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement);
+      if (e.key === 'ArrowRight') { e.preventDefault(); tabs[(i+1)%tabs.length].focus(); }
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); tabs[(i-1+tabs.length)%tabs.length].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); tabs[0].focus(); }
+      if (e.key === 'End') { e.preventDefault(); tabs[tabs.length-1].focus(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(document.activeElement); }
+    }));
+
+    function activateTab(tab) {
+      tabs.forEach(t => t.setAttribute('aria-selected', t === tab));
+      panels.forEach(p => p.hidden = (p.id !== tab.getAttribute('aria-controls')));
+    }
+
+    // ====== Modal y enrutador de juegos
+    const modal = document.getElementById('gameModal');
+    const gameContent = document.getElementById('gameContent');
+    const title = document.getElementById('gameTitle');
+    const restartBtn = document.getElementById('restartGame');
+    const closeBtn = document.getElementById('closeModal');
+
+    closeBtn.addEventListener('click', () => modal.close());
+    restartBtn.addEventListener('click', () => currentGame && currentGame.start());
+    document.addEventListener('keydown', (e)=>{ if (e.key==='Escape' && modal.open) modal.close(); });
+
+    let currentGame = null;
+    const scores = JSON.parse(localStorage.getItem('scores')||'{}');
+    function saveScore(game, value) {
+      scores[game] = Math.max(value, scores[game]||0);
+      localStorage.setItem('scores', JSON.stringify(scores));
+      renderScores();
+    }
+    function renderScores() {
+      const ul = document.getElementById('scoreList');
+      ul.innerHTML = '';
+      Object.entries(scores).forEach(([k,v]) => {
+        const li = document.createElement('li');
+        li.textContent = `${k}: ${v}`;
+        ul.appendChild(li);
+      });
+    }
+    function resetScores(){ localStorage.removeItem('scores'); location.reload(); }
+    window.resetScores = resetScores;
+    renderScores();
+
+    function openGame(id){
+      const map = { ttt: TicTacToe, memory: MemoryGame, flappy: FlappySquare };
+      currentGame = new map[id](gameContent, { onScore: (v)=>saveScore(id, v) });
+      title.textContent = currentGame.title;
+      currentGame.start();
+      if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open','');
+      gameContent.focus();
+    }
+    window.openGame = openGame;
+
+    // ====== Juego: Tres en Raya
+    class TicTacToe {
+      constructor(root, hooks) { this.root = root; this.hooks = hooks; this.title = 'Tres en Raya'; this.turn = '❌'; this.board = Array(9).fill(''); }
+      start() {
+        this.turn = '❌'; this.board = Array(9).fill('');
+        this.root.innerHTML = `<div class="ttt" role="grid" aria-label="Tablero Tres en Raya"></div><p id="status" style="margin-top:12px">Turno: ${this.turn}</p>`;
+        const grid = this.root.querySelector('.ttt');
+        for (let i=0;i<9;i++) {
+          const cell = document.createElement('button');
+          cell.setAttribute('role','gridcell');
+          cell.setAttribute('aria-label', `Celda ${i+1}`);
+          cell.addEventListener('click', ()=> this.play(i, cell));
+          grid.appendChild(cell);
+        }
+      }
+      play(i, cell){
+        if (this.board[i]) return;
+        this.board[i] = this.turn; cell.textContent = this.turn;
+        const winner = this.check();
+        if (winner){
+          document.getElementById('status').textContent = `${winner} gana!`;
+          if (this.hooks?.onScore) this.hooks.onScore(1); // win = 1
+          return;
+        }
+        if (this.board.every(Boolean)) { document.getElementById('status').textContent = 'Empate'; return; }
+        this.turn = this.turn==='❌'?'⭕':'❌';
+        document.getElementById('status').textContent = `Turno: ${this.turn}`;
+      }
+      check(){
+        const b = this.board;
+        const lines = [ [0,1,2],[3,4,5],[6,7,8], [0,3,6],[1,4,7],[2,5,8], [0,4,8],[2,4,6] ];
+        for (const [a,c,d] of lines) if (b[a] && b[a]===b[c] && b[a]===b[d]) return b[a];
+        return null;
+      }
+    }
+
+    // ====== Juego: Memoria (parejas)
+    class MemoryGame {
+      constructor(root, hooks) { this.root = root; this.hooks = hooks; this.title = 'Parejas de Memoria'; this.size = 8; this.flipped = []; this.matched = 0; this.moves=0; }
+      start(){
+        const icons = ['🍒','⭐','🚀','🎧','🧩','⚡','🌈','🐱'];
+        const deck = [...icons, ...icons].sort(()=> Math.random()-.5);
+        this.flipped = []; this.matched = 0; this.moves=0;
+        this.root.innerHTML = `<div class="memory" role="grid" aria-label="Tablero de memoria"></div><p id="status" style="margin-top:12px">Movimientos: 0</p>`;
+        const grid = this.root.querySelector('.memory');
+        deck.forEach((icon, idx)=>{
+          const el = document.createElement('div');
+          el.className='tile'; el.setAttribute('role','gridcell'); el.setAttribute('tabindex','0');
+          el.dataset.icon = icon; el.textContent='?';
+          const flip = ()=> this.flip(el);
+          el.addEventListener('click', flip);
+          el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); flip(); }});
+          grid.appendChild(el);
+        });
+      }
+      flip(el){
+        if (el.classList.contains('matched') || el.textContent !== '?') return;
+        el.textContent = el.dataset.icon; this.flipped.push(el);
+        if (this.flipped.length===2){
+          this.moves++; document.getElementById('status').textContent = `Movimientos: ${this.moves}`;
+          const [a,b] = this.flipped;
+          if (a.dataset.icon===b.dataset.icon){
+            a.classList.add('matched'); b.classList.add('matched'); this.matched += 2; this.flipped=[];
+            if (this.matched===this.size*2){
+              document.getElementById('status').textContent = `¡Completado en ${this.moves} movimientos!`;
+              const score = Math.max(1, 40 - this.moves); // más puntos si menos movimientos
+              if (this.hooks?.onScore) this.hooks.onScore(score);
+            }
+          } else {
+            setTimeout(()=>{ a.textContent='?'; b.textContent='?'; this.flipped=[]; }, 700);
+          }
+        }
+      }
+    }
+
+    // ====== Juego: Flappy Cuadrado (canvas + requestAnimationFrame)
+    class FlappySquare {
+      constructor(root, hooks){ this.root=root; this.hooks=hooks; this.title='Flappy Cuadrado'; this.running=false; this.score=0; this.best=0; }
+      start(){
+        this.running=false; this.score=0; this.t=0;
+        this.root.innerHTML = '';
+        const c = document.createElement('canvas'); c.width = 760; c.height = 420; c.setAttribute('aria-label','Juego Flappy Cuadrado'); c.tabIndex=0;
+        const hint = document.createElement('p'); hint.style.marginTop='8px'; hint.textContent = 'Clic o barra espaciadora para saltar';
+        this.root.appendChild(c); this.root.appendChild(hint);
+        const ctx = c.getContext('2d');
+        const player = { x:120, y:200, vy:0, size:22 };
+        let pipes = [];
+        const gravity = 0.45, jump = -7.2;
+
+        const spawnPipe = ()=>{
+          const gap = 120; const top = 60 + Math.random()* (c.height - 200);
+          pipes.push({ x:c.width+40, w:52, top: top-gap/2, bottom: top+gap/2, passed:false });
+        };
+        let lastSpawn = 0;
+
+        const draw = ()=>{
+          // Cielo
+          ctx.clearRect(0,0,c.width,c.height);
+          // Suelo
+          ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, c.height-40, c.width, 40);
+          // Jugador
+          ctx.fillStyle = '#111'; ctx.fillRect(player.x-3, player.y-3, player.size+6, player.size+6);
+          ctx.fillStyle = '#7c4dff'; ctx.fillRect(player.x, player.y, player.size, player.size);
+          // Tuberías
+          ctx.fillStyle = '#00c2ff';
+          pipes.forEach(p=>{
+            ctx.fillRect(p.x, 0, p.w, p.top);
+            ctx.fillRect(p.x, p.bottom, p.w, c.height - p.bottom);
+          });
+          // Marcador
+          ctx.fillStyle = '#0b1020'; ctx.font = 'bold 24px system-ui'; ctx.fillText(`Puntos: ${this.score}`, 16, 32);
+        };
+
+        const step = (ts)=>{
+          if (!this.running) return; // detener loop si modal se cerró
+          const dt = Math.min(32, ts - (this._lt||ts)); this._lt = ts;
+          this.t += dt;
+          // Física
+          player.vy += gravity; player.y += player.vy;
+          if (player.y < 0) { player.y = 0; player.vy = 0; }
+          if (player.y + player.size > c.height-40) end(false);
+
+          // Tubos
+          if (ts - lastSpawn > 1400) { spawnPipe(); lastSpawn = ts; }
+          pipes.forEach(p=>{ p.x -= 2.6; });
+          pipes = pipes.filter(p=> p.x + p.w > -10);
+          pipes.forEach(p=>{
+            // Colisión
+            const withinX = player.x + player.size > p.x && player.x < p.x + p.w;
+            const hitTop = player.y < p.top; const hitBottom = player.y + player.size > p.bottom;
+            if (withinX && (hitTop || hitBottom)) end(false);
+            if (!p.passed && p.x + p.w < player.x) { p.passed=true; this.score++; }
+          });
+
+          draw();
+          requestAnimationFrame(step); // ver MDN requestAnimationFrame
+        };
+
+        const jumpAction = ()=>{ if (!this.running) { this.running=true; requestAnimationFrame(step); } player.vy = jump; };
+        c.addEventListener('pointerdown', jumpAction);
+        document.addEventListener('keydown', (e)=>{ if (e.key===' ') { e.preventDefault(); jumpAction(); }});
+
+        const end = (win)=>{
+          this.running=false;
+          this.best = Math.max(this.best, this.score);
+          if (this.hooks?.onScore) this.hooks.onScore(this.score);
+          // Mensaje final
+          ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0,0,c.width,c.height);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 28px system-ui';
+          ctx.fillText(`Fin del juego — Puntos: ${this.score}`, 160, 190);
+          ctx.font = 'bold 18px system-ui'; ctx.fillText('Presiona clic o espacio para reiniciar', 180, 222);
+          this.score = 0; pipes = []; player.x=120; player.y=200; player.vy=0; lastSpawn=0;
+        };
+
+        // Inicia en pausa hasta primer salto
+        draw();
+      }
+    }
+
+    // Botón Ayuda (abre pestaña de ayuda y foco)
+    document.getElementById('openAbout').addEventListener('click', ()=>{
+      activateTab(document.getElementById('tab-ayuda'));
+      document.getElementById('panel-ayuda').scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
